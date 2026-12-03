@@ -135,6 +135,8 @@ runs:
       env:
         MYSQL_VERSION: ${{ inputs.mysql-version || '5.7' }}
       run: |
+        # Only the version the runner image ships is served from the runner (8.0 on ubuntu-24.04).
+        # Any other version, also after an image update, falls through to the container pull below.
         runner_version=$(mysqld --version 2>/dev/null | grep -oP 'Ver \K[0-9]+\.[0-9]+' || true)
         if [ "$runner_version" != "$MYSQL_VERSION" ]; then
           echo "The runner ships MySQL '${runner_version:-none}', not $MYSQL_VERSION, so the container is used."
