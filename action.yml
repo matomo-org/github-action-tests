@@ -147,7 +147,7 @@ runs:
         sudo mount -t tmpfs -o size=6g tmpfs /var/lib/mysql
         sudo cp -a /var/lib/mysql-disk/. /var/lib/mysql/
         sudo cp "${{ github.action_path }}/artifacts/my.cnf" /etc/mysql/conf.d/my_custom.cnf
-        echo 'local_infile = 1' | sudo tee -a /etc/mysql/conf.d/my_custom.cnf > /dev/null
+        printf '\nlocal_infile = 1\n' | sudo tee -a /etc/mysql/conf.d/my_custom.cnf > /dev/null
         sudo systemctl start mysql
         # The runner image sets the root password to 'root', the container has none.
         mysql -h127.0.0.1 -uroot -proot -e "ALTER USER 'root'@'localhost' IDENTIFIED BY ''; CREATE DATABASE matomo_tests"
