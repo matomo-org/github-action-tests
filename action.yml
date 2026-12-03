@@ -70,6 +70,11 @@ inputs:
     description: "Mysql version to use for testing. Defaults to '5.7' for 'Mysql', and 'latest' for 'Mariadb' or 'Tidb'"
     required: false
     default: ''
+  runner-mysql:
+    type: boolean
+    description: "If true and the runner ships the requested MySQL version (8.0 on ubuntu-24.04), that MySQL is started on tmpfs instead of pulling a container. Other versions, engines and timezones use the container."
+    required: false
+    default: true
   service-image-cache:
     type: boolean
     description: "If true, database and redis images are loaded from the repository's Actions cache when pulling them keeps failing. Push and scheduled runs store a copy of each image there when it has none yet."
@@ -123,18 +128,46 @@ runs:
       shell: bash
       run: echo "MATOMO_REPORT_DEPRECATIONS=1" >> "$GITHUB_ENV"
 
+    - name: Start the runner's MySQL
+      id: runner-mysql
+      if: inputs.mysql-service == 'true' && inputs.mysql-engine == 'Mysql' && inputs.runner-mysql == 'true' && (inputs.mysql-timezone || 'UTC') == 'UTC'
+      shell: bash
+      env:
+        MYSQL_VERSION: ${{ inputs.mysql-version || '5.7' }}
+      run: |
+        # Only the version the runner image ships is served from the runner (8.0 on ubuntu-24.04).
+        # Any other version, also after an image update, falls through to the container pull below.
+        runner_version=$(mysqld --version 2>/dev/null | grep -oP 'Ver \K[0-9]+\.[0-9]+' || true)
+        if [ "$runner_version" != "$MYSQL_VERSION" ]; then
+          echo "The runner ships MySQL '${runner_version:-none}', not $MYSQL_VERSION, so the container is used."
+          exit 0
+        fi
+        set -e
+        sudo systemctl stop mysql
+        sudo mv /var/lib/mysql /var/lib/mysql-disk
+        sudo mkdir /var/lib/mysql
+        sudo mount -t tmpfs -o size=6g tmpfs /var/lib/mysql
+        sudo cp -a /var/lib/mysql-disk/. /var/lib/mysql/
+        sudo cp "${{ github.action_path }}/artifacts/my.cnf" /etc/mysql/conf.d/my_custom.cnf
+        printf '\nlocal_infile = 1\n' | sudo tee -a /etc/mysql/conf.d/my_custom.cnf > /dev/null
+        sudo systemctl start mysql
+        # The runner image sets the root password to 'root', the container has none.
+        mysql -h127.0.0.1 -uroot -proot -e "ALTER USER 'root'@'localhost' IDENTIFIED BY ''; CREATE DATABASE matomo_tests"
+        echo "used=true" >> "$GITHUB_OUTPUT"
+
     - name: Pull service images
       id: service-images
       if: inputs.mysql-service == 'true' || inputs.redis-service == 'true'
       shell: bash
       env:
         MYSQL_SERVICE: ${{ inputs.mysql-service }}
+        RUNNER_MYSQL: ${{ steps.runner-mysql.outputs.used }}
         MYSQL_ENGINE: ${{ inputs.mysql-engine }}
         MYSQL_VERSION: ${{ inputs.mysql-version }}
         REDIS_SERVICE: ${{ inputs.redis-service }}
       run: |
         database='' redis=''
-        if [ "$MYSQL_SERVICE" = true ]; then
+        if [ "$MYSQL_SERVICE" = true ] && [ "$RUNNER_MYSQL" != true ]; then
           # Case-insensitive like the expressions that pick the start step.
           case "${MYSQL_ENGINE,,}" in
             mysql) database="mirror.gcr.io/library/mysql:${MYSQL_VERSION:-5.7}" ;;
@@ -249,7 +282,7 @@ runs:
       run: rm -rf "$RUNNER_TEMP/matomo-service-images"
 
     - name: start mysql services
-      if: inputs.mysql-service == 'true' && inputs.mysql-engine == 'Mysql'
+      if: inputs.mysql-service == 'true' && inputs.mysql-engine == 'Mysql' && steps.runner-mysql.outputs.used != 'true'
       shell: bash
       env:
         MYSQL_TIMEZONE: ${{ inputs.mysql-timezone || 'UTC' }}
