@@ -159,6 +159,7 @@ runs:
         sudo cp "${{ github.action_path }}/artifacts/my.cnf" /etc/mysql/conf.d/my_custom.cnf
         printf '\nlocal_infile = 1\n' | sudo tee -a /etc/mysql/conf.d/my_custom.cnf > /dev/null
         sudo systemctl start mysql
+        false # throwaway: force the fallback
         # The runner image sets the root password to 'root', the container has none.
         mysql -h127.0.0.1 -uroot -proot -e "ALTER USER 'root'@'localhost' IDENTIFIED BY ''; CREATE DATABASE matomo_tests"
         echo "used=true" >> "$GITHUB_OUTPUT"
