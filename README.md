@@ -75,7 +75,7 @@ This action is able to run certain test suites for Matomo or any Matomo plugin.
 
   * **runner-mysql**
 
-    With this input set to `true` (default), a job that asks for the MySQL version the runner ships (8.0 on `ubuntu-24.04`) starts that MySQL on tmpfs, with the same settings as the container, instead of pulling one. Other versions, MariaDB, TiDB and a non-UTC `mysql-timezone` use the container. Set it to `false` to always use the container.
+    With this input set to `true` (default), a job that asks for the MySQL version the runner ships (8.0 on `ubuntu-24.04`) starts that MySQL on tmpfs, with the same settings as the container, instead of pulling one. Other versions, MariaDB, TiDB and a non-UTC `mysql-timezone` use the container. So does a job where starting the runner's MySQL fails. Set it to `false` to always use the container.
 
 
   * **service-image-cache**

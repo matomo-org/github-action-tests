@@ -136,13 +136,21 @@ runs:
         MYSQL_VERSION: ${{ inputs.mysql-version || '5.7' }}
       run: |
         # Only the version the runner image ships is served from the runner (8.0 on ubuntu-24.04).
-        # Any other version, also after an image update, falls through to the container pull below.
+        # Any other version, also after an image update, falls through to the container pull below,
+        # and so does a failure to start it.
         runner_version=$(mysqld --version 2>/dev/null | grep -oP 'Ver \K[0-9]+\.[0-9]+' || true)
         if [ "$runner_version" != "$MYSQL_VERSION" ]; then
           echo "The runner ships MySQL '${runner_version:-none}', not $MYSQL_VERSION, so the container is used."
           exit 0
         fi
-        set -e
+        fall_back_to_container() {
+          echo "::warning::Starting the runner's MySQL failed, so the container is used."
+          sudo systemctl stop mysql || true
+          sudo umount /var/lib/mysql || true
+          exit 0
+        }
+        trap fall_back_to_container ERR
+        mysqld --version
         sudo systemctl stop mysql
         sudo mv /var/lib/mysql /var/lib/mysql-disk
         sudo mkdir /var/lib/mysql
