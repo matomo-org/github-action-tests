@@ -89,8 +89,8 @@ if [ -n "$TEST_SUITE" ]; then
     exit_code="${PIPESTATUS[0]}"
 
     if [ "$SHOULD_SEND_TO_TESTOMATIO" == "true" ]; then
-      npm install @testomatio/reporter
-      npx report-xml "results.xml" --lang php
+      # not installed into Matomo's root, where npm would install Matomo's own dependencies too
+      npx --yes --package @testomatio/reporter@2.31.0 report-xml "results.xml" --lang php
     fi
 
     if [ "$exit_code" -ne "0" ]; then
