@@ -15,7 +15,7 @@ fetch() {
 
 fetch install --download-only "$@" || {
   # Ubuntu sources only, so a broken third-party repo on the runner image can't fail the update
-  fetch update --allow-releaseinfo-change-label -o Dir::Etc::SourceList="$ubuntu_sources" -o Dir::Etc::SourceParts=- -o APT::Get::List-Cleanup=0 \
+  fetch update --allow-releaseinfo-change-label -o APT::Update::Error-Mode=any -o Dir::Etc::SourceList="$ubuntu_sources" -o Dir::Etc::SourceParts=- -o APT::Get::List-Cleanup=0 \
     && fetch install --download-only "$@"
 } || exit 1
 sudo apt-get -y install --no-download "$@"
