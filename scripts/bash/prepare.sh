@@ -109,13 +109,6 @@ else
   sudo systemctl status nginx.service
 fi
 
-if [ "$TEST_SUITE" = "UI" ]; then
-  echo -e "${GREEN}update chrome driver${SET}"
-  sudo apt-get update
-  sudo apt-get --only-upgrade install google-chrome-stable
-  google-chrome --version
-fi
-
 echo -e "${GREEN}prepare tmp folder${SET}"
 cd $WORKSPACE/matomo
 mkdir -p ./tmp/assets
