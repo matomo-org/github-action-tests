@@ -22,7 +22,8 @@ if [ "$TEST_SUITE" = "UI" ]; then
   cp $ACTION_PATH/artifacts/fonts/* $HOME/.fonts
   fc-cache -f -v
   ls $HOME/.fonts
-  sudo apt-get update --allow-releaseinfo-change-label && sudo apt-get install -y imagemagick
+  # same fonts as with the recommends, the screenshots render with them
+  "$ACTION_PATH"/scripts/bash/apt_install.sh --no-install-recommends imagemagick fonts-droid-fallback fonts-noto-mono fonts-urw-base35 || exit 1
   sudo sed -i -E 's/name="memory" value="[^"]+"/name="memory" value="2GiB"/g' /etc/ImageMagick-6/policy.xml
   sudo sed -i -E 's/name="width" value="[^"]+"/name="width" value="64KP"/g' /etc/ImageMagick-6/policy.xml
   sudo sed -i -E 's/name="height" value="[^"]+"/name="height" value="64KP"/g' /etc/ImageMagick-6/policy.xml
@@ -106,13 +107,6 @@ else
   sudo nginx -c $ACTION_PATH/artifacts/ui_nginx.conf
   sudo unlink /etc/nginx/sites-enabled/default
   sudo systemctl status nginx.service
-fi
-
-if [ "$TEST_SUITE" = "UI" ]; then
-  echo -e "${GREEN}update chrome driver${SET}"
-  sudo apt-get update
-  sudo apt-get --only-upgrade install google-chrome-stable
-  google-chrome --version
 fi
 
 echo -e "${GREEN}prepare tmp folder${SET}"
