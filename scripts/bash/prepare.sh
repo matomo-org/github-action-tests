@@ -60,6 +60,12 @@ fi
 # setup config
 sed "s/PDO_MYSQL/$MYSQL_ADAPTER/g; s/schema = Mysql/schema = $MYSQL_ENGINE/g" $ACTION_PATH/artifacts/config.ini.github.php >config/config.ini.php
 
+# TestConfig resets [General] to the global defaults. Avoid a live version check
+# during core integration tests without disabling the updater in UI tests.
+if [ "$TEST_SUITE" = "IntegrationTestsCore" ]; then
+  sed -i 's/^enable_auto_update = 1$/enable_auto_update = 0/' config/global.ini.php
+fi
+
 # for plugin builds on minimal required matomo version disable deprecation notices
 if [ "$PLUGIN_NAME" != '' ] && [ "$MATOMO_TEST_TARGET" == "minimum_required_matomo" ]; then
   sed -i -E "s/error_reporting\(.*\)/error_reporting(E_ALL \& ~E_DEPRECATED)/g" core/bootstrap.php
