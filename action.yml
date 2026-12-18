@@ -520,9 +520,8 @@ runs:
         echo "::group::PHP-FPM slow log"
         sudo tail -n 500 tmp/php-fpm-slow.log || true
         echo "::endgroup::"
-        echo "::group::PHP-FPM log"
-        php-fpm${{ steps.resolve-php.outputs.version }} -i | grep "opcache.enable " || true
-        sudo tail -n 300 /var/log/php${{ steps.resolve-php.outputs.version }}-fpm.log || true
+        echo "::group::PHP-FPM worker saturation"
+        sudo grep "reached pm.max_children" /var/log/php${{ steps.resolve-php.outputs.version }}-fpm.log | tail -n 20 || true
         echo "::endgroup::"
 
     - name: upload processed screenshots
