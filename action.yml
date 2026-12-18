@@ -466,9 +466,11 @@ runs:
         WORKSPACE: ${{ github.workspace }}
         ACTION_PATH: ${{ github.action_path }}
 
+    # only the PHP test CheckDirectDependencyUseCommandTest runs rg
     - name: Install package ripgrep
+      if: inputs.test-type != 'UI' && inputs.test-type != 'JS' && inputs.test-type != 'Client'
       shell: bash
-      run: sudo apt-get install ripgrep
+      run: ${{ github.action_path }}/scripts/bash/apt_install.sh ripgrep
       working-directory: ${{ github.workspace }}/matomo
 
     - name: Run tests
