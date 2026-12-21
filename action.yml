@@ -554,6 +554,18 @@ runs:
         echo "::group::Nginx error log file"
         cat ${{ github.workspace }}/matomo/tmp/error.log || true
         echo "::endgroup::"
+        echo "::group::Requests of 2 s and more (request, upstream connect, header and response time)"
+        awk '$1 >= 2' tmp/access.log | tail -n 300 || true
+        echo "::endgroup::"
+        echo "::group::PHP-FPM access log around those requests (start, script time without shutdown functions)"
+        awk 'NR == FNR { if ($1 >= 2) { from[++n] = $6 - $1 - 1; to[n] = $6 + 1 } next } { for (i in from) if ($1 >= from[i] && $1 <= to[i]) { print; break } }' tmp/access.log tmp/php-fpm-access.log | tail -n 300 || true
+        echo "::endgroup::"
+        echo "::group::PHP-FPM slow log"
+        sudo tail -n 500 tmp/php-fpm-slow.log || true
+        echo "::endgroup::"
+        echo "::group::PHP-FPM worker saturation"
+        sudo grep "reached pm.max_children" /var/log/php${{ steps.resolve-php.outputs.version }}-fpm.log | tail -n 20 || true
+        echo "::endgroup::"
 
     - name: upload processed screenshots
       if: always() && inputs.upload-artifacts == 'true' && (inputs.test-type == 'UI' || inputs.test-type == 'SystemTestsPlugins' || inputs.test-type == 'SystemTestsCore' || inputs.test-type == 'PluginTests')

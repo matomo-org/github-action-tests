@@ -94,7 +94,7 @@ else
   echo -e "${GREEN}setup php-fpm${SET}"
   cd $WORKSPACE/matomo
   sudo systemctl enable php$PHP_VERSION-fpm.service
-  sudo sed -i "s!{VersionNumber}!$PHP_VERSION!g" $ACTION_PATH/artifacts/www.conf
+  sudo sed -i "s!{VersionNumber}!$PHP_VERSION!g; s!{WORKSPACE}!$WORKSPACE/matomo!g" $ACTION_PATH/artifacts/www.conf
   sudo cp $ACTION_PATH/artifacts/www.conf /etc/php/$PHP_VERSION/fpm/pool.d/
   # php-fpm clears the environment of its workers by default
   if [ -n "$MATOMO_REPORT_DEPRECATIONS" ]; then
